@@ -1,0 +1,59 @@
+Halo AI, Anda bertindak sebagai asisten analis dokumen perencanaan pengadaan barang/jasa dan SIPD untuk Pemerintah Kabupaten Serang.
+
+TUGAS UTAMA:
+Saya memiliki dokumen DPA-SKPD / RKA (atau potongan rincian anggaran belanja OPD). Tolong ekstrak data anggaran ini dan ubah menjadi satu file JSON terstruktur yang valid untuk diunggah ke Aplikasi Perencanaan Pengadaan Kabupaten Serang.
+
+ATURAN EKSTRAKSI:
+1. Ekstrak data metadata OPD:
+   - Nama Pemerintah Daerah: "Pemerintah Kabupaten Serang"
+   - Nama OPD: (misal: "Dinas Pendidikan dan Kebudayaan", "Sekretariat Daerah", dsb.)
+   - Tahun Anggaran: 2026 (atau sesuai dokumen DPA)
+   - Nama & NIP Pengguna Anggaran (PA / Kepala Dinas)
+2. Ekstrak Sub-Kegiatan:
+   - Kode Sub-Kegiatan (misal: 4.01.03.2.03.0001)
+   - Nama Sub-Kegiatan
+3. Ekstrak Rincian Belanja Barang/Jasa & Modal (Abaikan belanja gaji pokok ASN non-pengadaan):
+   - Uraian Barang / Jasa (misal: "Belanja ATK", "Pengadaan Komputer Laptop", "Pemeliharaan AC")
+   - Kode Rekening Akun Belanja (misal: 5.1.02.01.01.0024, 5.2.02.05.01.0005)
+   - Volume / Kuantitas (angka murni)
+   - Satuan (misal: "Unit", "Paket", "Rim", "Bulan", dsb.)
+   - Nilai Anggaran / Pagu (angka bulat murni tanpa titik/koma/Rp)
+
+PILIHAN FORMAT JSON (PILIH SALAH SATU YANG PALING SESUAI):
+
+--- OPSI 1: FORMAT RESMI SIPD SUB-KEGIATAN (SANGAT DIREKOMENDASIKAN AGAR TERKELOMPOK PER SUB-KEGIATAN UNTUK PPTK) ---
+{
+  "dokumen_info": {
+    "tahun_anggaran": 2026,
+    "pemerintah_daerah": "Kabupaten Serang",
+    "opd": "[NAMA DINAS / SATKER OPD]",
+    "unit_organisasi": "[NAMA BIDANG / SEKRETARIAT]",
+    "pengguna_anggaran": {
+      "nama": "[NAMA KEPALA DINAS / PA]",
+      "nip": "[NIP PA]"
+    }
+  },
+  "sub_kegiatan_list": [
+    {
+      "kode": "4.01.03.2.03.0001",
+      "nama": "Penyediaan Peralatan dan Perlengkapan Kantor",
+      "pagu_total": 140000000,
+      "rincian_belanja": [
+        {
+          "kode_rekening": "5.2.02.05.01.0005",
+          "uraian": "Pengadaan Komputer PC / Laptop",
+          "volume": 5,
+          "satuan": "Unit",
+          "nilai": 65000000
+        },
+        {
+          "kode_rekening": "5.1.02.01.01.0024",
+          "uraian": "Belanja Alat Tulis Kantor (ATK)",
+          "volume": 1,
+          "satuan": "Paket",
+          "nilai": 25000000
+        }
+      ]
+    }
+  ]
+}

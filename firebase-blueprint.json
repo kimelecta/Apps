@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi untuk aplikasi Sistem Perencanaan PBJ (data PII terisolasi per pemilik).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "satker": { "type": "string", "maxLength": 200 },
+        "nip": { "type": "string", "maxLength": 40 },
+        "jabatan": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["ppk", "operator", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Penanda akun administrator yang dipercaya.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Ruang kerja perencanaan pengadaan milik satu PPK/OPD agar banyak PPK dapat bekerja paralel tanpa saling menimpa.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "tahunAnggaran": { "type": "integer" },
+        "namaPemda": { "type": "string", "maxLength": 160 },
+        "namaSatker": { "type": "string", "maxLength": 200 },
+        "unitOrganisasi": { "type": "string", "maxLength": 200 },
+        "alamatSatker": { "type": "string", "maxLength": 300 },
+        "telepon": { "type": "string", "maxLength": 60 },
+        "fax": { "type": "string", "maxLength": 60 },
+        "website": { "type": "string", "maxLength": 120 },
+        "kota": { "type": "string", "maxLength": 80 },
+        "tanggalSurat": { "type": "string", "maxLength": 80 },
+        "noSuratPenetapan": { "type": "string", "maxLength": 120 },
+        "logoDataUrl": { "type": "string", "maxLength": 150000 },
+        "namaPA": { "type": "string", "maxLength": 160 },
+        "nipPA": { "type": "string", "maxLength": 50 },
+        "namaPPK": { "type": "string", "maxLength": 160 },
+        "nipPPK": { "type": "string", "maxLength": 50 },
+        "programKode": { "type": "string", "maxLength": 60 },
+        "programNama": { "type": "string", "maxLength": 250 },
+        "kegiatanKode": { "type": "string", "maxLength": 60 },
+        "kegiatanNama": { "type": "string", "maxLength": 250 },
+        "keluaranKegiatan": { "type": "string", "maxLength": 350 },
+        "sumberDana": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["draft", "final"] },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "tahunAnggaran",
+        "namaPemda",
+        "namaSatker",
+        "unitOrganisasi",
+        "alamatSatker",
+        "telepon",
+        "fax",
+        "website",
+        "kota",
+        "tanggalSurat",
+        "noSuratPenetapan",
+        "logoDataUrl",
+        "namaPA",
+        "nipPA",
+        "namaPPK",
+        "nipPPK",
+        "programKode",
+        "programNama",
+        "kegiatanKode",
+        "kegiatanNama",
+        "keluaranKegiatan",
+        "sumberDana",
+        "status",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubKegiatan": {
+      "title": "SubKegiatan",
+      "description": "Sub kegiatan hasil ekstraksi DPA/RKA atau input manual dalam satu ruang kerja.",
+      "type": "object",
+      "properties": {
+        "kode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "paguTotal": { "type": "number" },
+        "orderIndex": { "type": "integer" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kode", "nama", "paguTotal", "orderIndex", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PaketPengadaan": {
+      "title": "PaketPengadaan",
+      "description": "Item/paket pengadaan barang dan jasa untuk Formulir Perencanaan, Identifikasi Kebutuhan, dan Proyeksi Pemaketan.",
+      "type": "object",
+      "properties": {
+        "subKegiatanId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kodeSubKegiatan": { "type": "string", "maxLength": 60 },
+        "namaSubKegiatan": { "type": "string", "maxLength": 300 },
+        "orderIndex": { "type": "integer" },
+        "unitEselonIII": { "type": "string", "maxLength": 160 },
+        "namaBarangJasa": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "kriteriaPelakuUsaha": { "type": "string", "enum": ["Kecil", "Non Kecil"] },
+        "uraianSingkat": { "type": "string", "maxLength": 600 },
+        "lokasiPekerjaan": { "type": "string", "maxLength": 160 },
+        "jenisPengadaan": {
+          "type": "string",
+          "enum": ["Barang", "Jasa Lainnya", "Jasa Konsultansi", "Pekerjaan Konstruksi"]
+        },
+        "kodefikasiBarangJasa": { "type": "string", "maxLength": 80 },
+        "caraPengadaan": {
+          "type": "string",
+          "enum": ["Penyedia", "Swakelola", "Non Pengadaan"]
+        },
+        "namaPaket": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "spesifikasi": { "type": "string", "maxLength": 600 },
+        "kuantitas": { "type": "number" },
+        "satuan": { "type": "string", "maxLength": 60 },
+        "tipeSwakelola": { "type": "string", "enum": ["1", "2", "3", "4", "-"] },
+        "penyelenggaraSwakelola": { "type": "string", "maxLength": 200 },
+        "metodePemilihan": {
+          "type": "string",
+          "enum": [
+            "E-Purchasing",
+            "Pengadaan Langsung",
+            "Penunjukan Langsung",
+            "Tender Cepat",
+            "Tender",
+            "Seleksi",
+            "-"
+          ]
+        },
+        "jadwalPemilihan": { "type": "string", "maxLength": 60 },
+        "jadwalPelaksanaan": { "type": "string", "maxLength": 60 },
+        "jadwalPemanfaatan": { "type": "string", "maxLength": 60 },
+        "jenisKontrak": { "type": "string", "maxLength": 60 },
+        "nilaiAnggaran": { "type": "number" },
+        "sumberDana": { "type": "string", "maxLength": 80 },
+        "kodeRekening": { "type": "string", "maxLength": 80 },
+        "identifikasiJawaban": { "type": "object" },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "subKegiatanId",
+        "kodeSubKegiatan",
+        "namaSubKegiatan",
+        "orderIndex",
+        "unitEselonIII",
+        "namaBarangJasa",
+        "kriteriaPelakuUsaha",
+        "uraianSingkat",
+        "lokasiPekerjaan",
+        "jenisPengadaan",
+        "kodefikasiBarangJasa",
+        "caraPengadaan",
+        "namaPaket",
+        "spesifikasi",
+        "kuantitas",
+        "satuan",
+        "tipeSwakelola",
+        "penyelenggaraSwakelola",
+        "metodePemilihan",
+        "jadwalPemilihan",
+        "jadwalPelaksanaan",
+        "jadwalPemanfaatan",
+        "jenisKontrak",
+        "nilaiAnggaran",
+        "sumberDana",
+        "kodeRekening",
+        "identifikasiJawaban",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Anggota tim yang memiliki akses pada satu ruang kerja perencanaan PBJ (tanpa menyimpan email publik).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "nip": { "type": "string", "maxLength": 50 },
+        "jabatan": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "ppk", "operator", "viewer"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "nip", "jabatan", "role", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna dan data PII terisolasi per UID."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Penanda hak akses admin."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Ruang kerja perencanaan PBJ per PPK/OPD."
+    },
+    "/workspaces/{workspaceId}/subKegiatan/{subId}": {
+      "schema": { "$ref": "#/entities/SubKegiatan" },
+      "description": "Daftar Sub Kegiatan dalam ruang kerja."
+    },
+    "/workspaces/{workspaceId}/paket/{paketId}": {
+      "schema": { "$ref": "#/entities/PaketPengadaan" },
+      "description": "Daftar paket pengadaan dan jawaban Identifikasi Kebutuhan."
+    },
+    "/workspaces/{workspaceId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Anggota tim yang diberi akses ke ruang kerja."
+    }
+  }
+}

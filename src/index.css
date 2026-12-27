@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", "Times New Roman", Times, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --sidebar-bg: #CFDCE6;
+  --sidebar-border: #B2C5D4;
+  --navy-dark: #163653;
+  --navy-darker: #0F263B;
+  --accent-blue: #2B7AB8;
+  --accent-blue-hover: #216396;
+  --canvas-bg: #EDF1F5;
+}
+
+html, body, #root {
+  height: 100%;
+  font-family: var(--font-sans);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom thin scrollbars matching the cool slate palette */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(22, 54, 83, 0.22);
+  border-radius: 3px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(22, 54, 83, 0.36);
+}
+
+.doc-paper {
+  box-shadow: 0 2px 10px rgba(15, 41, 66, 0.08), 0 0 0 1px rgba(15, 41, 66, 0.06);
+}
+
+/* Official Double Rule Kop Surat */
+.kop-divider {
+  border-top: 2.5px solid #000;
+  border-bottom: 1px solid #000;
+  height: 4px;
+  width: 100%;
+}
+
+/* Print Styles — Portrait & Landscape A4 vector PDF export */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+
+  body.print-landscape {
+    /* Triggered dynamically when printing Formulir Perencanaan or Proyeksi Pemaketan */
+  }
+
+  html, body, #root {
+    height: auto !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-area-wrapper {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .doc-paper {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-input-plain {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    resize: none !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,0 +1,364 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'kim.electa@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp;
+    }
+
+    function isWorkspaceDataMember(wsData) {
+      return isSignedIn() && (
+        wsData.ownerId == request.auth.uid ||
+        request.auth.uid in wsData.memberUids
+      );
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn() && (
+        isAdmin() ||
+        isWorkspaceDataMember(get(/databases/$(database)/documents/workspaces/$(workspaceId)).data)
+      );
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn() && (
+        isAdmin() ||
+        get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'satker', 'nip', 'jabatan', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 180
+        && (!('satker' in data) || (data.satker is string && data.satker.size() <= 200))
+        && (!('nip' in data) || (data.nip is string && data.nip.size() <= 40))
+        && (!('jabatan' in data) || (data.jabatan is string && data.jabatan.size() <= 120))
+        && data.role in ['ppk', 'operator', 'admin']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() <= 180
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'tahunAnggaran', 'namaPemda', 'namaSatker', 'unitOrganisasi',
+          'alamatSatker', 'telepon', 'fax', 'website', 'kota', 'tanggalSurat',
+          'noSuratPenetapan', 'logoDataUrl', 'namaPA', 'nipPA', 'namaPPK', 'nipPPK',
+          'programKode', 'programNama', 'kegiatanKode', 'kegiatanNama', 'keluaranKegiatan',
+          'sumberDana', 'status', 'memberUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'tahunAnggaran', 'namaPemda', 'namaSatker', 'unitOrganisasi',
+          'alamatSatker', 'telepon', 'fax', 'website', 'kota', 'tanggalSurat',
+          'noSuratPenetapan', 'logoDataUrl', 'namaPA', 'nipPA', 'namaPPK', 'nipPPK',
+          'programKode', 'programNama', 'kegiatanKode', 'kegiatanNama', 'keluaranKegiatan',
+          'sumberDana', 'status', 'memberUids', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.tahunAnggaran is int && data.tahunAnggaran >= 2020 && data.tahunAnggaran <= 2040
+        && data.namaPemda is string && data.namaPemda.size() <= 160
+        && data.namaSatker is string && data.namaSatker.size() <= 200
+        && data.unitOrganisasi is string && data.unitOrganisasi.size() <= 200
+        && data.alamatSatker is string && data.alamatSatker.size() <= 300
+        && data.telepon is string && data.telepon.size() <= 60
+        && data.fax is string && data.fax.size() <= 60
+        && data.website is string && data.website.size() <= 120
+        && data.kota is string && data.kota.size() <= 80
+        && data.tanggalSurat is string && data.tanggalSurat.size() <= 80
+        && data.noSuratPenetapan is string && data.noSuratPenetapan.size() <= 120
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 150000
+        && data.namaPA is string && data.namaPA.size() <= 160
+        && data.nipPA is string && data.nipPA.size() <= 50
+        && data.namaPPK is string && data.namaPPK.size() <= 160
+        && data.nipPPK is string && data.nipPPK.size() <= 50
+        && data.programKode is string && data.programKode.size() <= 60
+        && data.programNama is string && data.programNama.size() <= 250
+        && data.kegiatanKode is string && data.kegiatanKode.size() <= 60
+        && data.kegiatanNama is string && data.kegiatanNama.size() <= 250
+        && data.keluaranKegiatan is string && data.keluaranKegiatan.size() <= 350
+        && data.sumberDana is string && data.sumberDana.size() <= 80
+        && data.status in ['draft', 'final']
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 && data.memberUids[0] is string
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubKegiatan(data) {
+      return data.keys().hasAll(['kode', 'nama', 'paguTotal', 'orderIndex', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['kode', 'nama', 'paguTotal', 'orderIndex', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.kode is string && data.kode.size() >= 1 && data.kode.size() <= 60
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 300
+        && (data.paguTotal is int || data.paguTotal is float) && data.paguTotal >= 0
+        && data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 1000
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaket(data) {
+      return data.keys().hasAll([
+          'subKegiatanId', 'kodeSubKegiatan', 'namaSubKegiatan', 'orderIndex', 'unitEselonIII',
+          'namaBarangJasa', 'kriteriaPelakuUsaha', 'uraianSingkat', 'lokasiPekerjaan',
+          'jenisPengadaan', 'kodefikasiBarangJasa', 'caraPengadaan', 'namaPaket',
+          'spesifikasi', 'kuantitas', 'satuan', 'tipeSwakelola', 'penyelenggaraSwakelola',
+          'metodePemilihan', 'jadwalPemilihan', 'jadwalPelaksanaan', 'jadwalPemanfaatan',
+          'jenisKontrak', 'nilaiAnggaran', 'sumberDana', 'kodeRekening',
+          'identifikasiJawaban', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'subKegiatanId', 'kodeSubKegiatan', 'namaSubKegiatan', 'orderIndex', 'unitEselonIII',
+          'namaBarangJasa', 'kriteriaPelakuUsaha', 'uraianSingkat', 'lokasiPekerjaan',
+          'jenisPengadaan', 'kodefikasiBarangJasa', 'caraPengadaan', 'namaPaket',
+          'spesifikasi', 'kuantitas', 'satuan', 'tipeSwakelola', 'penyelenggaraSwakelola',
+          'metodePemilihan', 'jadwalPemilihan', 'jadwalPelaksanaan', 'jadwalPemanfaatan',
+          'jenisKontrak', 'nilaiAnggaran', 'sumberDana', 'kodeRekening',
+          'identifikasiJawaban', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.subKegiatanId is string && data.subKegiatanId.size() <= 128 && data.subKegiatanId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.kodeSubKegiatan is string && data.kodeSubKegiatan.size() <= 60
+        && data.namaSubKegiatan is string && data.namaSubKegiatan.size() <= 300
+        && data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 5000
+        && data.unitEselonIII is string && data.unitEselonIII.size() <= 160
+        && data.namaBarangJasa is string && data.namaBarangJasa.size() >= 1 && data.namaBarangJasa.size() <= 300
+        && data.kriteriaPelakuUsaha in ['Kecil', 'Non Kecil']
+        && data.uraianSingkat is string && data.uraianSingkat.size() <= 600
+        && data.lokasiPekerjaan is string && data.lokasiPekerjaan.size() <= 160
+        && data.jenisPengadaan in ['Barang', 'Jasa Lainnya', 'Jasa Konsultansi', 'Pekerjaan Konstruksi']
+        && data.kodefikasiBarangJasa is string && data.kodefikasiBarangJasa.size() <= 80
+        && data.caraPengadaan in ['Penyedia', 'Swakelola', 'Non Pengadaan']
+        && data.namaPaket is string && data.namaPaket.size() >= 1 && data.namaPaket.size() <= 300
+        && data.spesifikasi is string && data.spesifikasi.size() <= 600
+        && (data.kuantitas is int || data.kuantitas is float) && data.kuantitas >= 0
+        && data.satuan is string && data.satuan.size() <= 60
+        && data.tipeSwakelola in ['1', '2', '3', '4', '-']
+        && data.penyelenggaraSwakelola is string && data.penyelenggaraSwakelola.size() <= 200
+        && data.metodePemilihan in ['E-Purchasing', 'Pengadaan Langsung', 'Penunjukan Langsung', 'Tender Cepat', 'Tender', 'Seleksi', '-']
+        && data.jadwalPemilihan is string && data.jadwalPemilihan.size() <= 60
+        && data.jadwalPelaksanaan is string && data.jadwalPelaksanaan.size() <= 60
+        && data.jadwalPemanfaatan is string && data.jadwalPemanfaatan.size() <= 60
+        && data.jenisKontrak is string && data.jenisKontrak.size() <= 60
+        && (data.nilaiAnggaran is int || data.nilaiAnggaran is float) && data.nilaiAnggaran >= 0
+        && data.sumberDana is string && data.sumberDana.size() <= 80
+        && data.kodeRekening is string && data.kodeRekening.size() <= 80
+        && data.identifikasiJawaban is map && data.identifikasiJawaban.size() <= 45
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkspaceMember(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'nip', 'jabatan', 'role', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'nip', 'jabatan', 'role', 'addedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.nip is string && data.nip.size() <= 50
+        && data.jabatan is string && data.jabatan.size() <= 120
+        && data.role in ['owner', 'ppk', 'operator', 'viewer']
+        && isValidTimestamp(data.addedAt);
+    }
+
+    // --- /users/{userId} (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && request.auth.uid == userId
+        && (incoming().role == 'ppk' || incoming().role == 'operator' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'satker', 'nip', 'jabatan', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- /admins/{userId} ---
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminMarker(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- /workspaces/{workspaceId} ---
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && (
+        existing().ownerId == request.auth.uid ||
+        request.auth.uid in existing().memberUids ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        request.auth.uid in resource.data.memberUids ||
+        isAdmin()
+      );
+      allow create: if isVerified() && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == request.auth.uid
+        && request.auth.uid in incoming().memberUids
+        && incoming().status == 'draft'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().ownerId in incoming().memberUids
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid && existing().status == 'draft'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'tahunAnggaran', 'namaPemda', 'namaSatker', 'unitOrganisasi',
+              'alamatSatker', 'telepon', 'fax', 'website', 'kota', 'tanggalSurat',
+              'noSuratPenetapan', 'logoDataUrl', 'namaPA', 'nipPA', 'namaPPK', 'nipPPK',
+              'programKode', 'programNama', 'kegiatanKode', 'kegiatanNama', 'keluaranKegiatan',
+              'sumberDana', 'status', 'memberUids', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid && existing().status == 'final'
+            && incoming().status == 'draft'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid in existing().memberUids && existing().status == 'draft'
+            && incoming().status == 'draft'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'namaPemda', 'namaSatker', 'unitOrganisasi', 'alamatSatker', 'telepon',
+              'fax', 'website', 'kota', 'tanggalSurat', 'noSuratPenetapan', 'namaPA',
+              'nipPA', 'namaPPK', 'nipPPK', 'programKode', 'programNama', 'kegiatanKode',
+              'kegiatanNama', 'keluaranKegiatan', 'sumberDana', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(workspaceId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+
+      // --- /workspaces/{workspaceId}/subKegiatan/{subId} ---
+      match /subKegiatan/{subId} {
+        allow get: if isValidId(workspaceId) && isValidId(subId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId);
+        allow create: if isVerified() && isValidId(workspaceId) && isValidId(subId)
+          && isValidSubKegiatan(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isVerified() && isValidId(workspaceId) && isValidId(subId)
+          && isValidSubKegiatan(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['kode', 'nama', 'paguTotal', 'orderIndex', 'updatedAt'])
+          && isWorkspaceMember(workspaceId);
+        allow delete: if isVerified() && isValidId(workspaceId) && isValidId(subId) && isWorkspaceMember(workspaceId);
+      }
+
+      // --- /workspaces/{workspaceId}/paket/{paketId} ---
+      match /paket/{paketId} {
+        allow get: if isValidId(workspaceId) && isValidId(paketId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId);
+        allow create: if isVerified() && isValidId(workspaceId) && isValidId(paketId)
+          && isValidPaket(incoming())
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isVerified() && isValidId(workspaceId) && isValidId(paketId)
+          && isValidPaket(incoming())
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'subKegiatanId', 'kodeSubKegiatan', 'namaSubKegiatan', 'orderIndex', 'unitEselonIII',
+            'namaBarangJasa', 'kriteriaPelakuUsaha', 'uraianSingkat', 'lokasiPekerjaan',
+            'jenisPengadaan', 'kodefikasiBarangJasa', 'caraPengadaan', 'namaPaket',
+            'spesifikasi', 'kuantitas', 'satuan', 'tipeSwakelola', 'penyelenggaraSwakelola',
+            'metodePemilihan', 'jadwalPemilihan', 'jadwalPelaksanaan', 'jadwalPemanfaatan',
+            'jenisKontrak', 'nilaiAnggaran', 'sumberDana', 'kodeRekening',
+            'identifikasiJawaban', 'updatedAt'
+          ])
+          && isWorkspaceMember(workspaceId);
+        allow delete: if isVerified() && isValidId(workspaceId) && isValidId(paketId) && isWorkspaceMember(workspaceId);
+      }
+
+      // --- /workspaces/{workspaceId}/members/{memberUid} ---
+      match /members/{memberUid} {
+        allow get: if isValidId(workspaceId) && isValidId(memberUid) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId);
+        allow create: if isVerified() && isValidId(workspaceId) && isValidId(memberUid)
+          && isValidWorkspaceMember(incoming())
+          && incoming().uid == memberUid
+          && incoming().addedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerified() && isValidId(workspaceId) && isValidId(memberUid)
+          && isValidWorkspaceMember(incoming())
+          && incoming().uid == existing().uid
+          && incoming().addedAt == existing().addedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'nip', 'jabatan', 'role'])
+          && isWorkspaceOwner(workspaceId);
+        allow delete: if isVerified() && isValidId(workspaceId) && isValidId(memberUid) && isWorkspaceOwner(workspaceId);
+      }
+    }
+  }
+}

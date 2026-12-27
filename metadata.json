@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Perencanaan PBJ",
+  "description": "Aplikasi perencanaan pengadaan barang dan jasa pemerintah berbasis AI untuk menguraikan DPA/RKA secara otomatis dan mencetak 4 dokumen resmi (Surat Penetapan, Identifikasi Kebutuhan, Formulir Perencanaan, dan Proyeksi Pemaketan) dengan database Firebase multi-user.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
